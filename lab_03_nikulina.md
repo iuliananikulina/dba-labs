@@ -4,6 +4,7 @@
 
 ## 1. Логический дамп: pg_dump
 Созданы дампы в разных форматах: plain (читаемый SQL), custom (рекомендуемый), только схема, только данные, только таблица `orders` и directory-формат. Файлы сохранены в папку `~/backup/eshop/`.
+<img width="570" height="301" alt="Снимок экрана — 2026-12-01 в 15 05 24" src="https://github.com/user-attachments/assets/c7024ca5-5297-4159-9070-ccc4d02b88f8" />
 
 ## 2. Дамп глобальных объектов: pg_dumpall
 Создан файл `globals.sql`, содержащий роли (`analyst_ivanova`, `app_backend` и др.) и их пароли (в виде хэшей).
@@ -15,8 +16,6 @@
 Создана физическая копия кластера базы данных в папке `basebackup/`. Внутри находятся папки `base`, `pg_wal` и файлы конфигурации.
 
 <img width="586" height="626" alt="Снимок экрана — 2026-12-01 в 14 31 01" src="https://github.com/user-attachments/assets/c8391cc8-24c2-4b96-888f-e3742a58014b" />
-
-<img width="580" height="620" alt="Снимок экрана — 2026-12-01 в 14 33 16" src="https://github.com/user-attachments/assets/e9755711-7b04-4085-81d8-efb83e228bd5" />
 
 
 ## 4. WAL-архивирование
