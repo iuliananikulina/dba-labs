@@ -5,30 +5,28 @@
 ## 1. Наполнение базы и подготовка
 База данных `eshop` наполнена тестовыми данными: 20 000 клиентов, 1 000 товаров, 200 000 заказов и 600 000 позиций заказов. Статистика обновлена.
 
-<img width="610" height="666" alt="Снимок экрана — 1" src="https://github.com/user-attachments/assets/ac6700d3-0e7c-49a7-9d78-39afe767695f" />
+<img width="610" height="666" alt="Снимок экрана — 1" src="https://github.com/user-attachments/assets/26adec80-83f8-46a0-8eeb-0b6988ba1c88" />
 
 
 ## 2. Подключение pg_stat_statements
 Расширение `pg_stat_statements` успешно подключено и активировано. Проверено, что параметр `shared_preload_libraries` содержит `pg_stat_statements`.
+<img width="616" height="432" alt="Снимок экрана — 2" src="https://github.com/user-attachments/assets/0a779c81-28e6-436d-b818-4fde5eea005c" />
 
-<img width="616" height="432" alt="Снимок экрана — 2" src="https://github.com/user-attachments/assets/d801ad0c-5d2b-4a4c-8ce8-fc2472ca2e0c" />
+<img width="610" height="661" alt="Снимок экрана — 3" src="https://github.com/user-attachments/assets/65e156b3-9705-45e5-a59c-4295f6a5ee70" />
 
-<img width="610" height="661" alt="Снимок экрана — 3" src="https://github.com/user-attachments/assets/8025e353-bfd2-4aab-90ca-32902de8e283" />
 
 ## 3. Топ запросов по статистике
 Выполнены запросы Q1, Q2 и Q3 по несколько раз. Получена статистика по времени выполнения.
-
-<img width="671" height="741" alt="Снимок экрана — 4" src="https://github.com/user-attachments/assets/12bbe573-21c1-411b-bf5d-7022e0d5344c" />
+<img width="671" height="741" alt="Снимок экрана — 4" src="https://github.com/user-attachments/assets/88f85ef1-aa33-4507-b785-7c3b0f85f197" />
 
 
 ## 4. EXPLAIN ANALYZE (до индексов)
 Выполнены планы выполнения запросов Q1, Q2 и Q3 **до** создания индексов.
+<img width="675" height="743" alt="Снимок экрана — 5" src="https://github.com/user-attachments/assets/c95c07e9-a08c-467b-b565-7b6766935e05" />
 
-<img width="675" height="743" alt="Снимок экрана — 5" src="https://github.com/user-attachments/assets/d8032272-c9d0-42eb-9313-9c89f2db7598" />
+<img width="681" height="748" alt="Снимок экрана — 6" src="https://github.com/user-attachments/assets/8c6a8f6a-1b27-4edb-9433-f590c46e8955" />
 
-<img width="681" height="748" alt="Снимок экрана — 6" src="https://github.com/user-attachments/assets/b0b00385-90fd-4027-aa27-4ac1dff51a25" />
-
-<img width="676" height="746" alt="Снимок экрана — 7" src="https://github.com/user-attachments/assets/b2ae75cb-756c-4927-86c9-0b3ae2dc9064" />
+<img width="676" height="746" alt="Снимок экрана — 7" src="https://github.com/user-attachments/assets/133b4c12-ad0a-4801-b946-d2b08dc877eb" />
 
 ## 5. Создание индексов
 Созданы индексы для ускорения запросов:
@@ -37,22 +35,21 @@
 - `idx_orders_customer_id` на `orders(customer_id)`
 - `idx_order_items_order` на `order_items(order_id)`
 
-<img width="672" height="228" alt="Снимок экрана — 8" src="https://github.com/user-attachments/assets/faabe862-e7d9-49a4-9c96-c8728a8aa6ac" />
+<img width="672" height="228" alt="Снимок экрана — 8" src="https://github.com/user-attachments/assets/e6ff4ea2-968a-4cb9-8fe2-d1d50bd0302e" />
 
 
 ## 6. EXPLAIN ANALYZE (после индексов)
 Выполнены планы выполнения запросов **после** создания индексов. Видно, что планировщик стал использовать индексы, и время выполнения изменилось.
+<img width="672" height="511" alt="Снимок экрана — 9" src="https://github.com/user-attachments/assets/2d361415-6aa8-485c-b623-929dc32d2b69" />
 
-<img width="672" height="511" alt="Снимок экрана — 9" src="https://github.com/user-attachments/assets/658ccd4c-2b07-40a7-adc4-5abf50be12a6" />
+<img width="669" height="339" alt="Снимок экрана — 10" src="https://github.com/user-attachments/assets/55eddd46-cbc4-4b71-8eaa-0e1206f66cb6" />
 
-<img width="669" height="339" alt="Снимок экрана — 10" src="https://github.com/user-attachments/assets/b9d93fee-ad86-4d8f-bdc1-4cb246024dde" />
-
-<img width="681" height="717" alt="Снимок экрана — 11" src="https://github.com/user-attachments/assets/370abdb1-d94e-4b28-ab5f-7bc10bbde15c" />
+<img width="681" height="717" alt="Снимок экрана — 11" src="https://github.com/user-attachments/assets/3a01cab4-7375-4972-8ba8-35fa79d20d02" />
 
 ## 7. Анализ проблемного запроса (Часть 4)
 Самый медленный запрос — Q1 (выручка по клиентам), среднее время 84.68 мс.
 
-<img width="678" height="315" alt="Снимок экрана — 12" src="https://github.com/user-attachments/assets/2c6e7a2d-c3c3-484f-b7ab-2047af341541" />
+<img width="678" height="315" alt="Снимок экрана — 12" src="https://github.com/user-attachments/assets/9155fe15-4734-4dc4-8e93-7a65069e6a14" />
 
 
 ### Причина медленной работы
@@ -62,30 +59,33 @@
 Переписан запрос: сначала выполняется агрегация в подзапросе, затем соединение с клиентами.
 
 **Было (Q1):**
-```sql
+
 SELECT c.name, COUNT(o.id) AS order_count, SUM(o.total_amount) AS revenue
 FROM customers c
 LEFT JOIN orders o ON o.customer_id = c.id
 GROUP BY c.id, c.name
 ORDER BY revenue DESC NULLS LAST;
-Время выполнения: 120.055 мс.
 
-<img width="674" height="730" alt="Снимок экрана — 13" src="https://github.com/user-attachments/assets/7882ddaf-5ba0-4244-b6d7-60d07a84283d" />
+Время выполнения: **120.055 мс**.
+
+<img width="674" height="730" alt="Снимок экрана — 13" src="https://github.com/user-attachments/assets/f76d0129-f4de-4d85-8088-364a9a10a85b" />
 
 
-Стало (оптимизированный запрос):
+**Стало (оптимизированный запрос):**
+
 SELECT c.name, s.order_count, s.revenue
 FROM customers c
 JOIN (SELECT customer_id, COUNT(id) AS order_count, SUM(total_amount) AS revenue 
       FROM orders 
       GROUP BY customer_id) s ON s.customer_id = c.id
 ORDER BY s.revenue DESC NULLS LAST;
-Время выполнения: 102.002 мс (ускорение ≈ 15%).
 
-<img width="674" height="717" alt="Снимок экрана — 14" src="https://github.com/user-attachments/assets/5ffe9e61-2302-44a4-8ad2-03f5f2708fcf" />
+Время выполнения: **102.002 мс** (ускорение ≈ 15%).
+
+<img width="674" height="717" alt="Снимок экрана — 14" src="https://github.com/user-attachments/assets/ed0d5cfa-c318-459f-a18c-3c4f9346ccf1" />
+
 
 ### Итоговая таблица анализа
-
 | Запрос | Причина медленной работы | Решение | Эффект |
 | ------ | ------------------------ | ------- | ------ |
 | Q1 (выручка по клиентам) | Полное чтение 200 000 строк `orders`, затем `Hash Join` и `Sort` | Агрегация в подзапросе до JOIN | Время: 120 мс → 102 мс (ускорение ≈ 15%) |
