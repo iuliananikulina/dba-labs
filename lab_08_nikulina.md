@@ -98,13 +98,17 @@
 ALTER ROLE eshop_auditor SET pgaudit.log = 'read';
 GRANT SELECT ON customers TO eshop_auditor;
 После этого все SELECT-запросы от имени eshop_auditor будут записываться в лог с пометкой AUDIT: SESSION, ..., READ, SELECT, TABLE, public.customers.
-
+```
 ---
 
 ## 6. Заполненный шаблон ИБ-чек-листа (`lab_08_ib_checklist.md`)
 
 # Чек-лист информационной безопасности БД eshop
 
+**Группа:** Пи 43  
+**Студент:** Юлиана Никулина  
+**Дата проверки:** 2026-12-09  
+**Инстанс:** localhost:5432
 
 ## 1. Аутентификация и авторизация
 
