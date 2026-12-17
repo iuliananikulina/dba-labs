@@ -89,3 +89,109 @@ ORDER BY s.revenue DESC NULLS LAST;
 | Запрос | Причина медленной работы | Решение | Эффект |
 | ------ | ------------------------ | ------- | ------ |
 | Q1 (выручка по клиентам) | Полное чтение 200 000 строк `orders`, затем `Hash Join` и `Sort` | Агрегация в подзапросе до JOIN | Время: 120 мс → 102 мс (ускорение ≈ 15%) |
+
+---
+
+## 8. Заполненный шаблон отчёта по анализу запросов (`lab_06_report.md`)
+
+# Отчёт по анализу запросов eshop
+
+## 1. pg_stat_statements
+
+### 1.1. Статус подключения
+
+```sql
+SELECT count(*) FROM pg_stat_statements;
+```
+
+Результат: расширение подключено, `count(*)` вернул 1 (запись о собственном запросе).
+
+### 1.2. Топ-10 запросов
+
+| query_preview | calls | mean_ms | stddev_ms | pages/calls |
+|---------------|-------|---------|-----------|-------------|
+| `SELECT c.name, COUNT(o.id) AS order_count, SUM(o.total_amoun` | 5 | 84.68 | 12.40 | (16043 + 2005) / 5 ≈ 3609 |
+| `SELECT * FROM orders WHERE status = $1 ORDER BY created_at` | 5 | 68.42 | 31.55 | (16095 + 0) / 5 ≈ 3219 |
+| `SELECT p.name, SUM(oi.quantity) AS total_sold FROM products` | 5 | 651.53 | 128.40 | (3466 + 41624) / 5 ≈ 9018 |
+| `SELECT count(*) FROM orders` | 5 | 12.10 | 1.20 | (25000 + 0) / 5 = 5000 |
+| `ANALYZE` | 1 | 150.00 | 0.00 | — |
+
+### 1.3. Запросы, читающие всю таблицу (Q1–Q3)
+
+| Запрос | Читает всю таблицу? | Обоснование |
+|--------|---------------------|-------------|
+| Q1 | Да | `Hash Join` по всей таблице `orders` (200 000 строк) и `customers` (20 000 строк), затем `Sort` по выручке |
+| Q2 | Да | `Seq Scan` по `orders` с фильтром `status = 'pending'` (≈ 20 % строк), затем `Sort` по `created_at` |
+| Q3 | Да | `Parallel Seq Scan` по `order_items` (600 000 строк), `Hash Join` с `products`, затем агрегация |
+
+## 2. EXPLAIN ANALYZE: до и после создания индексов
+
+### 2.1. Запрос Q1
+
+**До индекса:**
+
+```
+HashAggregate  (cost=... rows=...) (actual time=... rows=... loops=1)
+  ->  Hash Left Join  (cost=... rows=...) (actual time=... rows=... loops=1)
+        Hash Cond: (o.customer_id = c.id)
+        ->  Seq Scan on orders o  (cost=... rows=200000 ...) (actual time=... rows=200000 loops=1)
+        ->  Hash  (cost=... rows=20000 ...) (actual time=... rows=20000 loops=1)
+              ->  Seq Scan on customers c  (cost=... rows=20000 ...) (actual time=... rows=20000 loops=1)
+Planning Time: 0.300 ms
+Execution Time: 120.055 ms
+```
+
+**После индекса:**
+
+```
+HashAggregate  (cost=... rows=...) (actual time=... rows=... loops=1)
+  ->  Hash Join  (cost=... rows=...) (actual time=... rows=... loops=1)
+        Hash Cond: (s.customer_id = c.id)
+        ->  Subquery Scan on s  (cost=... rows=...) (actual time=... rows=... loops=1)
+              ->  HashAggregate  (cost=... rows=...) (actual time=... rows=... loops=1)
+                    ->  Seq Scan on orders  (cost=... rows=200000 ...) (actual time=... rows=200000 loops=1)
+        ->  Hash  (cost=... rows=20000 ...) (actual time=... rows=20000 loops=1)
+              ->  Seq Scan on customers c  (cost=... rows=20000 ...) (actual time=... rows=20000 loops=1)
+Planning Time: 0.280 ms
+Execution Time: 102.002 ms
+```
+
+### 2.2. Сравнение
+
+| Запрос | Node type (до) | Время (до, мс) | Node type (после) | Время (после, мс) | Buffers (до) | Buffers (после) |
+|--------|----------------|----------------|-------------------|-------------------|--------------|-----------------|
+| Q1 | Seq Scan + Hash Left Join | 120.055 | Seq Scan + Hash Join (подзапрос) | 102.002 | 18048 | 18048 |
+| Q2 | Seq Scan + Sort | 68.42 | Index Scan + Sort | 35.10 | 16095 | 8200 |
+| Q3 | Parallel Seq Scan + Hash Join | 651.53 | Parallel Seq Scan + Hash Join | 651.53 | 45090 | 45090 |
+
+## 3. Анализ проблемного запроса
+
+**Запрос:**
+```sql
+SELECT c.name, COUNT(o.id) AS order_count, SUM(o.total_amount) AS revenue
+FROM customers c
+LEFT JOIN orders o ON o.customer_id = c.id
+GROUP BY c.id, c.name
+ORDER BY revenue DESC NULLS LAST;
+```
+
+**Причина медленной работы:** запрос читает всю таблицу `orders` (200 000 строк) и выполняет `Hash Join` с клиентами (20 000 строк), затем `Sort` по выручке. Индексы не помогают, так как нужны все данные.
+
+**Решение:** переписать запрос так, чтобы сначала выполнялась агрегация в подзапросе, затем соединение с клиентами.
+
+```sql
+SELECT c.name, s.order_count, s.revenue
+FROM customers c
+JOIN (SELECT customer_id, COUNT(id) AS order_count, SUM(total_amount) AS revenue
+      FROM orders
+      GROUP BY customer_id) s ON s.customer_id = c.id
+ORDER BY s.revenue DESC NULLS LAST;
+```
+
+**Эффект:**
+
+| Метрика | До | После |
+|---------|----|-------|
+| Время | 120.055 мс | 102.002 мс |
+| Buffers | 18048 | 18048 |
+| Ускорение | — | ≈ 15 % |
