@@ -52,3 +52,98 @@
 Статистика мёртвых строк, полученная через DBeaver:
 
 <img width="1440" height="900" alt="Снимок экрана — 12" src="https://github.com/user-attachments/assets/cf0950a9-b597-40dd-b62d-1211329de2fd" />
+
+---
+
+## 8. Заполненный шаблон отчёта о здоровье БД (`lab_05_db_health_report.md`)
+
+# Отчёт о здоровье БД eshop
+
+## 1. Подключения
+
+```sql
+SELECT count(*) AS total_connections,
+       count(*) FILTER (WHERE state = 'active') AS active,
+       count(*) FILTER (WHERE state = 'idle') AS idle,
+       count(*) FILTER (WHERE state = 'idle in transaction') AS idle_in_tx
+FROM pg_stat_activity;
+```
+
+| Метрика | Значение |
+|---------|----------|
+| Всего подключений | 8 |
+| Активные | 1 |
+| Idle | 7 |
+| Idle in transaction | 0 |
+
+## 2. Кэш
+
+```sql
+SELECT sum(heap_blks_read) AS heap_read,
+       sum(heap_blks_hit)  AS heap_hit,
+       sum(heap_blks_hit) / (sum(heap_blks_hit) + sum(heap_blks_read))::real AS ratio
+FROM pg_statio_user_tables;
+```
+
+| Метрика | Значение |
+|---------|----------|
+| heap_read | 0 |
+| heap_hit | 1700 |
+| Cache hit ratio | 0.9997 (99.97 %) |
+
+## 3. Dead tuples
+
+| Таблица | dead_tuples | n_dead_tup (pg_stat) |
+|---------|-------------|---------------------|
+| customers | 0 | 0 |
+| products | 0 (после VACUUM) | 0 |
+| orders | 0 | 0 |
+| order_items | 0 | 0 |
+
+## 4. Эксперимент VACUUM (таблица products)
+
+| Шаг | size | dead_tuples | n_dead_tup |
+|-----|------|-------------|------------|
+| До UPDATE | 8192 bytes | 0 | 0 |
+| После UPDATE 100 строк | 8192 bytes | 20 (dead_pct = 95.2 %) | 20 |
+| После VACUUM ANALYZE | 8192 bytes | 0 | 0 |
+| После VACUUM FULL | 8192 bytes | 0 | 0 |
+
+**Вывод:** UPDATE создаёт мёртвые версии строк, из-за чего `dead_pct` вырос до 95.2 %. `VACUUM ANALYZE` пометил место как свободное и обнулил `n_dead_tup`, но размер файла не изменился (8192 bytes), так как таблица маленькая и свободное место переиспользуется. `VACUUM FULL` также не уменьшил размер — таблица не раздута.
+
+## 5. Неиспользуемые индексы
+
+```sql
+SELECT indexrelname, idx_scan
+FROM pg_stat_user_indexes
+WHERE idx_scan = 0;
+```
+
+| Индекс | idx_scan |
+|--------|----------|
+| customers_pkey | 0 |
+| products_pkey | 0 |
+| orders_pkey | 0 |
+| order_items_pkey | 0 |
+| orders_customer_id_idx | 0 |
+| order_items_order_id_idx | 0 |
+
+Количество неиспользуемых индексов: 6 (нормально для новой учебной базы, статистика ещё не накоплена).
+
+## 6. Журналирование
+
+| Параметр | Значение |
+|----------|----------|
+| log_min_duration_statement | 500 |
+| log_statement | none |
+| log_line_prefix | %t [%p]: [%l-1] user=%u,db=%d,app=%a,client=%h |
+
+Медленных запросов (>= 500ms): 1 (`SELECT pg_sleep(0.7), count(*) FROM orders;` найден в логе).
+
+## 7. Выводы и рекомендации
+
+1. Cache hit ratio = 99.97 % — выше порога 99 %, память настроена достаточно.
+2. Мёртвые строки после `VACUUM ANALYZE` обнулились; размер таблицы не изменился, так как таблица маленькая и место переиспользуется — это нормально.
+3. Все индексы имеют `idx_scan = 0` из-за свежей статистики; на production решение о ненужных индексах принимать по статистике за несколько недель.
+4. Журналирование настроено: `log_min_duration_statement = 500ms`, `log_lock_waits = on`; медленный запрос `pg_sleep(0.7)` найден в логе.
+5. Рекомендуется периодически проверять `pg_stat_user_tables` на рост `dead_pct` и своевременно запускать `VACUUM`.
